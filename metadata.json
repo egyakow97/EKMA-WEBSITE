@@ -1,0 +1,8 @@
+{
+  "name": " Effia-Kwesimintsim CMS Admin",
+  "description": "A comprehensive, high-aesthetic content management system dashboard for municipal assembly administration, featuring post editing, media management, user controls, and system monitoring.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
