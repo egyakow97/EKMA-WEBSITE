@@ -22,6 +22,7 @@ export interface User {
   role: string;
   joinedAt: string;
   avatar: string;
+  passwordResetRequired?: boolean;
 }
 
 export interface Post {
