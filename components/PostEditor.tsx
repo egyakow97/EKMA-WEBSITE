@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Post, PostStatus, CarouselSlide } from '../types';
+import { Post, PostStatus, CarouselSlide, Block } from '../types';
 
 interface PostEditorProps {
   post?: Post;
@@ -11,7 +11,7 @@ interface PostEditorProps {
 export const PostEditor: React.FC<PostEditorProps> = ({ post, onSave, onCancel }) => {
   const [title, setTitle] = useState(post?.title || '');
   const [slug, setSlug] = useState(post?.slug || '');
-  const [content, setContent] = useState(post?.content || '');
+  const [blocks, setBlocks] = useState<Block[]>(post?.blocks || [{ type: 'text', content: { html: '' } }]);
   const [excerpt, setExcerpt] = useState(post?.excerpt || '');
   const [status, setStatus] = useState<PostStatus>(post?.status || PostStatus.DRAFT);
   const [featuredImage, setFeaturedImage] = useState(post?.featured_image || '');
@@ -37,12 +37,45 @@ export const PostEditor: React.FC<PostEditorProps> = ({ post, onSave, onCancel }
     onSave({
       title,
       slug,
-      content,
+      blocks,
       excerpt,
       status,
       featured_image: featuredImage,
       published_at: publishedAt,
     }, slides as CarouselSlide[]);
+  };
+
+  const addBlock = (type: Block['type']) => {
+    const newBlock: Block = { id: Math.random().toString(36).substr(2, 9), type, content: getDefaultBlockContent(type) } as Block;
+    setBlocks([...blocks, newBlock]);
+  };
+
+  const removeBlock = (index: number) => {
+    setBlocks(blocks.filter((_, i) => i !== index));
+  };
+
+  const moveBlock = (index: number, direction: 'up' | 'down') => {
+    const newIndex = direction === 'up' ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= blocks.length) return;
+    const newBlocks = [...blocks];
+    const [moved] = newBlocks.splice(index, 1);
+    newBlocks.splice(newIndex, 0, moved);
+    setBlocks(newBlocks);
+  };
+
+  const updateBlockContent = (index: number, newContent: any) => {
+    setBlocks(blocks.map((b, i) => i === index ? { ...b, content: { ...b.content, ...newContent } } : b) as Block[]);
+  };
+
+  const getDefaultBlockContent = (type: Block['type']) => {
+    switch (type) {
+      case 'text': return { html: '' };
+      case 'hero': return { headline: '', subheadline: '', backgroundImage: '', ctaButtons: [] };
+      case 'full-image': return { src: '', alt: '' };
+      case 'faq': return { items: [] };
+      case 'form': return { fields: [] };
+      default: return {};
+    }
   };
 
   return (
@@ -103,10 +136,38 @@ export const PostEditor: React.FC<PostEditorProps> = ({ post, onSave, onCancel }
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Content Editor</label>
+                <label className="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Content Blocks</label>
                 <div className="flex gap-2">
+                  <button 
+                    onClick={() => addBlock('text')}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-all"
+                  >
+                    <span className="material-symbols-outlined text-sm">add_box</span>
+                    ADD TEXT
+                  </button>
+                  <button 
+                    onClick={() => addBlock('full-image')}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-all"
+                  >
+                    <span className="material-symbols-outlined text-sm">image</span>
+                    ADD IMAGE
+                  </button>
+                  <button 
+                    onClick={() => addBlock('hero')}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-all"
+                  >
+                    <span className="material-symbols-outlined text-sm">view_quilt</span>
+                    ADD HERO
+                  </button>
+                  <button 
+                    onClick={() => addBlock('faq')}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-all"
+                  >
+                    <span className="material-symbols-outlined text-sm">contact_support</span>
+                    ADD FAQ
+                  </button>
                   <button 
                     onClick={() => setShowCarouselSection(!showCarouselSection)}
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${showCarouselSection ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'}`}
@@ -117,35 +178,206 @@ export const PostEditor: React.FC<PostEditorProps> = ({ post, onSave, onCancel }
                 </div>
               </div>
               
-              <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden shadow-inner bg-white dark:bg-slate-950">
-                <div className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 p-3 flex flex-wrap gap-2">
-                  <div className="flex bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-1">
-                    <button className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-400 transition-colors">
-                      <span className="material-symbols-outlined text-xl">format_bold</span>
-                    </button>
-                    <button className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-400 transition-colors">
-                      <span className="material-symbols-outlined text-xl">format_italic</span>
-                    </button>
+              <div className="space-y-4">
+                {blocks.map((block, idx) => (
+                  <div key={idx} className="group relative bg-slate-50 dark:bg-slate-800/30 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 transition-all hover:border-primary/30">
+                    <div className="absolute -left-3 top-1/2 -translate-y-1/2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => moveBlock(idx, 'up')} className="p-1 bg-white dark:bg-slate-900 shadow-md rounded-full text-slate-400 hover:text-primary"><span className="material-symbols-outlined text-sm">arrow_upward</span></button>
+                      <button onClick={() => moveBlock(idx, 'down')} className="p-1 bg-white dark:bg-slate-900 shadow-md rounded-full text-slate-400 hover:text-primary"><span className="material-symbols-outlined text-sm">arrow_downward</span></button>
+                    </div>
+                    <button onClick={() => removeBlock(idx)} className="absolute -right-2 -top-2 p-1 bg-red-500 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"><span className="material-symbols-outlined text-xs">close</span></button>
+                    
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{block.type} BLOCK</span>
+                    </div>
+
+                    {block.type === 'text' && (
+                      <textarea 
+                        value={block.content.html}
+                        onChange={(e) => updateBlockContent(idx, { html: e.target.value })}
+                        rows={6}
+                        placeholder="Write something..."
+                        className="w-full bg-transparent border-none focus:ring-0 p-0 text-slate-700 dark:text-slate-300 leading-relaxed font-serif"
+                      />
+                    )}
+
+                    {block.type === 'full-image' && (
+                      <div className="space-y-3">
+                        <input 
+                          type="text"
+                          value={block.content.src}
+                          onChange={(e) => updateBlockContent(idx, { src: e.target.value })}
+                          placeholder="Image URL"
+                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
+                        />
+                        <input 
+                          type="text"
+                          value={block.content.alt}
+                          onChange={(e) => updateBlockContent(idx, { alt: e.target.value })}
+                          placeholder="Alt text"
+                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
+                        />
+                        {block.content.src && (
+                          <img src={block.content.src} alt={block.content.alt} className="w-full h-48 object-cover rounded-xl" />
+                        )}
+                      </div>
+                    )}
+
+                    {block.type === 'hero' && (
+                      <div className="space-y-3">
+                        <input 
+                          type="text"
+                          value={block.content.headline}
+                          onChange={(e) => updateBlockContent(idx, { headline: e.target.value })}
+                          placeholder="Hero Headline"
+                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold"
+                        />
+                        <textarea 
+                          value={block.content.subheadline}
+                          onChange={(e) => updateBlockContent(idx, { subheadline: e.target.value })}
+                          placeholder="Hero Subheadline"
+                          rows={2}
+                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
+                        />
+                        <input 
+                          type="text"
+                          value={block.content.backgroundImage}
+                          onChange={(e) => updateBlockContent(idx, { backgroundImage: e.target.value })}
+                          placeholder="Background Image URL"
+                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
+                        />
+                      </div>
+                    )}
+
+                    {block.type === 'faq' && (
+                      <div className="space-y-4">
+                        {block.content.items.map((item, qIdx) => (
+                          <div key={qIdx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-700 space-y-2 relative group/faq">
+                            <button 
+                              onClick={() => {
+                                const newItems = [...block.content.items];
+                                newItems.splice(qIdx, 1);
+                                updateBlockContent(idx, { items: newItems });
+                              }}
+                              className="absolute -right-2 -top-2 size-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover/faq:opacity-100 transition-opacity"
+                            >
+                              <span className="material-symbols-outlined text-xs">close</span>
+                            </button>
+                            <input 
+                              type="text"
+                              value={item.question}
+                              onChange={(e) => {
+                                const newItems = [...block.content.items];
+                                newItems[qIdx] = { ...item, question: e.target.value };
+                                updateBlockContent(idx, { items: newItems });
+                              }}
+                              placeholder="Question"
+                              className="w-full bg-transparent border-none p-0 font-bold text-sm focus:ring-0"
+                            />
+                            <textarea 
+                              value={item.answer}
+                              onChange={(e) => {
+                                const newItems = [...block.content.items];
+                                newItems[qIdx] = { ...item, answer: e.target.value };
+                                updateBlockContent(idx, { items: newItems });
+                              }}
+                              placeholder="Answer"
+                              rows={2}
+                              className="w-full bg-transparent border-none p-0 text-sm focus:ring-0 text-slate-500"
+                            />
+                          </div>
+                        ))}
+                        <button 
+                          onClick={() => {
+                            const newItems = [...block.content.items, { question: '', answer: '' }];
+                            updateBlockContent(idx, { items: newItems });
+                          }}
+                          className="w-full py-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl text-slate-400 text-xs font-bold hover:border-primary hover:text-primary transition-all"
+                        >
+                          + ADD FAQ ITEM
+                        </button>
+                      </div>
+                    )}
+
+                    {block.type === 'hero' && (
+                      <div className="space-y-3">
+                        <input 
+                          type="text"
+                          value={block.content.headline}
+                          onChange={(e) => updateBlockContent(idx, { headline: e.target.value })}
+                          placeholder="Hero Headline"
+                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold"
+                        />
+                        <textarea 
+                          value={block.content.subheadline}
+                          onChange={(e) => updateBlockContent(idx, { subheadline: e.target.value })}
+                          placeholder="Hero Subheadline"
+                          rows={2}
+                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
+                        />
+                        <input 
+                          type="text"
+                          value={block.content.backgroundImage}
+                          onChange={(e) => updateBlockContent(idx, { backgroundImage: e.target.value })}
+                          placeholder="Background Image URL"
+                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
+                        />
+                      </div>
+                    )}
+
+                    {block.type === 'faq' && (
+                      <div className="space-y-4">
+                        {block.content.items.map((item, qIdx) => (
+                          <div key={qIdx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-700 space-y-2 relative group/faq">
+                            <button 
+                              onClick={() => {
+                                const newItems = [...block.content.items];
+                                newItems.splice(qIdx, 1);
+                                updateBlockContent(idx, { items: newItems });
+                              }}
+                              className="absolute -right-2 -top-2 size-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover/faq:opacity-100 transition-opacity"
+                            >
+                              <span className="material-symbols-outlined text-xs">close</span>
+                            </button>
+                            <input 
+                              type="text"
+                              value={item.question}
+                              onChange={(e) => {
+                                const newItems = [...block.content.items];
+                                newItems[qIdx] = { ...item, question: e.target.value };
+                                updateBlockContent(idx, { items: newItems });
+                              }}
+                              placeholder="Question"
+                              className="w-full bg-transparent border-none p-0 font-bold text-sm focus:ring-0"
+                            />
+                            <textarea 
+                              value={item.answer}
+                              onChange={(e) => {
+                                const newItems = [...block.content.items];
+                                newItems[qIdx] = { ...item, answer: e.target.value };
+                                updateBlockContent(idx, { items: newItems });
+                              }}
+                              placeholder="Answer"
+                              rows={2}
+                              className="w-full bg-transparent border-none p-0 text-sm focus:ring-0 text-slate-500"
+                            />
+                          </div>
+                        ))}
+                        <button 
+                          onClick={() => {
+                            const newItems = [...block.content.items, { question: '', answer: '' }];
+                            updateBlockContent(idx, { items: newItems });
+                          }}
+                          className="w-full py-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl text-slate-400 text-xs font-bold hover:border-primary hover:text-primary transition-all"
+                        >
+                          + ADD FAQ ITEM
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Add more block type editors as needed */}
                   </div>
-                  <div className="flex bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-1">
-                    <button className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-400 transition-colors">
-                      <span className="material-symbols-outlined text-xl">format_list_bulleted</span>
-                    </button>
-                    <button className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-600 dark:text-slate-400 transition-colors">
-                      <span className="material-symbols-outlined text-xl">format_quote</span>
-                    </button>
-                  </div>
-                  <button className="p-2 hover:bg-white dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-400 transition-colors border border-transparent hover:border-slate-200">
-                    <span className="material-symbols-outlined text-xl">image</span>
-                  </button>
-                </div>
-                <textarea 
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  rows={15}
-                  placeholder="The story begins here..."
-                  className="w-full bg-transparent border-none focus:ring-0 p-8 min-h-[500px] text-slate-700 dark:text-slate-300 leading-relaxed text-lg font-serif"
-                />
+                ))}
               </div>
             </div>
           </div>

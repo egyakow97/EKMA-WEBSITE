@@ -7,11 +7,32 @@ export const Pages: React.FC = () => {
   const [isBuilding, setIsBuilding] = useState(false);
   const [editingPage, setEditingPage] = useState<Partial<Page> | undefined>(undefined);
 
-  const [pages, setPages] = useState<any[]>([
-    { id: 1, title: 'About the Assembly', slug: 'about', status: PostStatus.PUBLISHED, template: 'Default', inNav: true, lastUpdate: '2023-11-01' },
-    { id: 2, title: 'Department Contact List', slug: 'contacts', status: PostStatus.PUBLISHED, template: 'Grid', inNav: true, lastUpdate: '2023-10-28' },
-    { id: 3, title: 'Investment Opportunities', slug: 'invest', status: PostStatus.DRAFT, template: 'Landing', inNav: false, lastUpdate: '2023-11-05' },
-    { id: 4, title: 'Citizens Charter', slug: 'charter', status: PostStatus.PUBLISHED, template: 'Document', inNav: true, lastUpdate: '2023-09-15' },
+  const [pages, setPages] = useState<Page[]>([
+    { 
+      id: 1, 
+      title: 'About the Assembly', 
+      slug: 'about', 
+      status: PostStatus.PUBLISHED, 
+      page_template: 'Default', 
+      show_in_navigation: true, 
+      updated_at: '2023-11-01T10:00:00Z',
+      blocks: [
+        { id: 'p1b1', type: 'hero', content: { headline: 'About Effia-Kwesimintsim', subheadline: 'Serving our community since 2018', backgroundImage: 'https://picsum.photos/seed/about/1200/600', ctaButtons: [] } },
+        { id: 'p1b2', type: 'text', content: { html: '<h2>Our Mission</h2><p>To improve the quality of life of the people in the municipality...</p>' } }
+      ]
+    },
+    { 
+      id: 2, 
+      title: 'Department Contact List', 
+      slug: 'contacts', 
+      status: PostStatus.PUBLISHED, 
+      page_template: 'Grid', 
+      show_in_navigation: true, 
+      updated_at: '2023-10-28T10:00:00Z',
+      blocks: [
+        { id: 'p2b1', type: 'text', content: { html: '<h1>Contact Our Departments</h1>' } }
+      ]
+    },
   ]);
 
   const handleCreateNew = () => {
@@ -25,16 +46,22 @@ export const Pages: React.FC = () => {
   };
 
   const handleSave = (updatedPage: Partial<Page>) => {
+    const now = new Date().toISOString();
     if (editingPage && editingPage.id) {
-      setPages(pages.map(p => p.id === editingPage.id ? { ...p, ...updatedPage, lastUpdate: new Date().toISOString().split('T')[0] } : p));
+      setPages(pages.map(p => p.id === editingPage.id ? { ...p, ...updatedPage, updated_at: now } as Page : p));
     } else {
-      const newPage = {
+      const newPage: Page = {
         ...updatedPage,
         id: pages.length + 1,
-        template: 'Custom',
-        inNav: true,
-        lastUpdate: new Date().toISOString().split('T')[0],
-      };
+        page_template: updatedPage.page_template || 'Custom',
+        show_in_navigation: updatedPage.show_in_navigation ?? true,
+        updated_at: now,
+        created_at: now,
+        status: updatedPage.status || PostStatus.DRAFT,
+        blocks: updatedPage.blocks || [],
+        title: updatedPage.title || '',
+        slug: updatedPage.slug || '',
+      } as Page;
       setPages([newPage, ...pages]);
     }
     setIsBuilding(false);
@@ -93,13 +120,13 @@ export const Pages: React.FC = () => {
                     {page.status}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">{page.template}</td>
+                <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">{page.page_template}</td>
                 <td className="px-6 py-4">
-                  <span className={`material-symbols-outlined ${page.inNav ? 'text-primary fill-icon' : 'text-slate-300'}`}>
-                    {page.inNav ? 'visibility' : 'visibility_off'}
+                  <span className={`material-symbols-outlined ${page.show_in_navigation ? 'text-primary fill-icon' : 'text-slate-300'}`}>
+                    {page.show_in_navigation ? 'visibility' : 'visibility_off'}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm text-slate-500">{page.lastUpdate}</td>
+                <td className="px-6 py-4 text-sm text-slate-500">{page.updated_at.split('T')[0]}</td>
                 <td className="px-6 py-4 text-right">
                   <button 
                     onClick={() => handleEdit(page)}

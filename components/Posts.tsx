@@ -7,13 +7,37 @@ export const Posts: React.FC = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editingPost, setEditingPost] = useState<Post | undefined>(undefined);
 
-  const [posts, setPosts] = useState<any[]>([
-    { id: '1', title: 'Effia-Kwesimintsim Market Expansion Phase 1', author: 'Kwame Mensah', category: 'Infrastructure', status: PostStatus.PUBLISHED, date: '2023-10-24', slug: 'market-expansion-phase-1', excerpt: 'Details about the first phase of the market expansion project.' },
-    { id: '2', title: 'New Educational Grants for 2024', author: 'Abena Appiah', category: 'Education', status: PostStatus.DRAFT, date: '2023-10-23', slug: 'educational-grants-2024', excerpt: 'Information regarding new grants for students in the municipality.' },
-    { id: '3', title: 'Healthcare Vaccination Drive Results', author: 'Kofi Boateng', category: 'Health', status: PostStatus.PUBLISHED, date: '2023-10-22', slug: 'vaccination-drive-results', excerpt: 'A summary of the recent vaccination drive outcomes.' },
-    { id: '4', title: 'Quarterly Town Hall Meeting Announcement', author: 'Ama Serwaa', category: 'Community', status: PostStatus.SCHEDULED, date: '2023-10-20', slug: 'town-hall-meeting-q4', excerpt: 'Announcement for the upcoming town hall meeting.' },
-    { id: '5', title: 'Waste Management Policy Updates', author: 'Kwame Mensah', category: 'Environment', status: PostStatus.ARCHIVED, date: '2023-10-15', slug: 'waste-management-updates', excerpt: 'New policies regarding waste collection and recycling.' },
-    { id: '6', title: 'Street Lighting Project Completion', author: 'Kojo Antwi', category: 'Infrastructure', status: PostStatus.PUBLISHED, date: '2023-10-12', slug: 'street-lighting-completion', excerpt: 'Completion report for the street lighting project.' },
+  const [posts, setPosts] = useState<Post[]>([
+    { 
+      id: 1, 
+      title: 'Effia-Kwesimintsim Market Expansion Phase 1', 
+      author_id: '1', 
+      status: PostStatus.PUBLISHED, 
+      published_at: '2023-10-24T10:00:00Z', 
+      created_at: '2023-10-24T10:00:00Z',
+      updated_at: '2023-10-24T10:00:00Z',
+      slug: 'market-expansion-phase-1', 
+      excerpt: 'Details about the first phase of the market expansion project.',
+      featured_image: 'https://picsum.photos/seed/market/800/600',
+      blocks: [
+        { id: 'b1', type: 'text', content: { html: '<p>The first phase of the market expansion project is officially underway. This project aims to provide better facilities for traders and shoppers alike.</p>' } }
+      ]
+    },
+    { 
+      id: 2, 
+      title: 'New Educational Grants for 2024', 
+      author_id: '2', 
+      status: PostStatus.DRAFT, 
+      published_at: '2023-10-23T10:00:00Z', 
+      created_at: '2023-10-23T10:00:00Z',
+      updated_at: '2023-10-23T10:00:00Z',
+      slug: 'educational-grants-2024', 
+      excerpt: 'Information regarding new grants for students in the municipality.',
+      featured_image: 'https://picsum.photos/seed/edu/800/600',
+      blocks: [
+        { id: 'b2', type: 'text', content: { html: '<p>New educational grants are being introduced to support students from low-income families.</p>' } }
+      ]
+    },
   ]);
 
   const getStatusStyle = (status: PostStatus) => {
@@ -37,20 +61,25 @@ export const Posts: React.FC = () => {
   };
 
   const handleSave = (updatedPost: Partial<Post>, slides?: any) => {
-    const displayDate = updatedPost.published_at 
-      ? updatedPost.published_at.split('T')[0] 
-      : new Date().toISOString().split('T')[0];
+    const now = new Date().toISOString();
 
     if (editingPost) {
-      setPosts(posts.map(p => p.id === editingPost.id ? { ...p, ...updatedPost, date: displayDate } : p));
+      setPosts(posts.map(p => p.id === editingPost.id ? { ...p, ...updatedPost, updated_at: now } as Post : p));
     } else {
-      const newPost = {
+      const newPost: Post = {
         ...updatedPost,
-        id: (posts.length + 1).toString(),
-        author: 'Admin User',
-        category: 'General',
-        date: displayDate,
-      };
+        id: posts.length + 1,
+        author_id: '1',
+        created_at: now,
+        updated_at: now,
+        published_at: updatedPost.published_at || now,
+        blocks: updatedPost.blocks || [],
+        excerpt: updatedPost.excerpt || '',
+        featured_image: updatedPost.featured_image || '',
+        status: updatedPost.status || PostStatus.DRAFT,
+        slug: updatedPost.slug || '',
+        title: updatedPost.title || '',
+      } as Post;
       setPosts([newPost, ...posts]);
     }
     setIsEditing(false);
@@ -136,13 +165,13 @@ export const Posts: React.FC = () => {
                     </div>
                     <div className="text-xs text-slate-400 mt-0.5">
                       {post.status === PostStatus.SCHEDULED ? 'Scheduled for ' : 'Published on '} 
-                      {post.date}
+                      {post.published_at.split('T')[0]}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">{post.author}</td>
+                  <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">Admin User</td>
                   <td className="px-6 py-4">
                     <span className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-1 rounded-md">
-                      {post.category}
+                      General
                     </span>
                   </td>
                   <td className="px-6 py-4">

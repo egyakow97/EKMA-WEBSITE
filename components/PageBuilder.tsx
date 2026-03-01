@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Page, PostStatus } from '../types';
+import { Page, PostStatus, Block } from '../types';
 
 interface PageBuilderProps {
   page?: Partial<Page>;
@@ -8,41 +8,17 @@ interface PageBuilderProps {
   onCancel: () => void;
 }
 
-interface AnimationConfig {
-  entrance?: 'none' | 'fade' | 'slide-up' | 'slide-left' | 'zoom';
-  trigger?: 'scroll';
-  duration?: number;
-  delay?: number;
-  hover?: 'none' | 'scale' | 'lift' | 'glow';
-}
-
-interface PageComponent {
-  id: string;
-  type: string;
-  content: any;
-  styles?: {
-    padding?: { top: string; bottom: string; left: string; right: string };
-    margin?: { top: string; bottom: string; left: string; right: string };
-    backgroundColor?: string;
-    textColor?: string;
-    borderRadius?: string;
-    boxShadow?: string;
-    textAlign?: 'left' | 'center' | 'right';
-  };
-  animations?: AnimationConfig;
-}
-
 export const PageBuilder: React.FC<PageBuilderProps> = ({ page, onSave, onCancel }) => {
   const [title, setTitle] = useState(page?.title || '');
   const [slug, setSlug] = useState(page?.slug || '');
   const [status, setStatus] = useState<PostStatus>(page?.status || PostStatus.DRAFT);
-  const [components, setComponents] = useState<PageComponent[]>([]);
+  const [components, setComponents] = useState<Block[]>(page?.blocks || []);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
   const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [activeTab, setActiveTab] = useState<'content' | 'design' | 'animations' | 'advanced'>('content');
 
-  const addComponent = (type: string) => {
-    const newComp: PageComponent = {
+  const addComponent = (type: Block['type']) => {
+    const newComp: Block = {
       id: Math.random().toString(36).substr(2, 9),
       type,
       content: getDefaultContent(type),
@@ -58,7 +34,7 @@ export const PageBuilder: React.FC<PageBuilderProps> = ({ page, onSave, onCancel
         delay: 0,
         hover: 'none'
       }
-    };
+    } as Block;
     setComponents([...components, newComp]);
     setSelectedComponentId(newComp.id);
   };
@@ -135,15 +111,15 @@ export const PageBuilder: React.FC<PageBuilderProps> = ({ page, onSave, onCancel
   const selectedComponent = components.find(c => c.id === selectedComponentId);
 
   const updateComponentContent = (id: string, newContent: any) => {
-    setComponents(components.map(c => c.id === id ? { ...c, content: { ...c.content, ...newContent } } : c));
+    setComponents(components.map(c => c.id === id ? { ...c, content: { ...c.content, ...newContent } } : c) as Block[]);
   };
 
   const updateComponentStyles = (id: string, newStyles: any) => {
-    setComponents(components.map(c => c.id === id ? { ...c, styles: { ...c.styles, ...newStyles } } : c));
+    setComponents(components.map(c => c.id === id ? { ...c, styles: { ...c.styles, ...newStyles } } : c) as Block[]);
   };
 
   const updateComponentAnimations = (id: string, newAnimations: any) => {
-    setComponents(components.map(c => c.id === id ? { ...c, animations: { ...c.animations, ...newAnimations } } : c));
+    setComponents(components.map(c => c.id === id ? { ...c, animations: { ...c.animations, ...newAnimations } } : c) as Block[]);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, callback: (url: string) => void) => {
@@ -157,7 +133,7 @@ export const PageBuilder: React.FC<PageBuilderProps> = ({ page, onSave, onCancel
     }
   };
 
-  const getStyleObject = (styles?: PageComponent['styles']) => {
+  const getStyleObject = (styles?: Block['styles']) => {
     if (!styles) return {};
     return {
       paddingTop: styles.padding?.top,
@@ -172,7 +148,7 @@ export const PageBuilder: React.FC<PageBuilderProps> = ({ page, onSave, onCancel
     };
   };
 
-  const AnimatedElement: React.FC<{ animations?: AnimationConfig; children: React.ReactNode; className?: string }> = ({ animations, children, className = '' }) => {
+  const AnimatedElement: React.FC<{ animations?: Block['animations']; children: React.ReactNode; className?: string }> = ({ animations, children, className = '' }) => {
     const elementRef = useRef<HTMLDivElement>(null);
     const [isVisible, setIsVisible] = useState(false);
 
@@ -230,8 +206,8 @@ export const PageBuilder: React.FC<PageBuilderProps> = ({ page, onSave, onCancel
 
   const AnimationControls: React.FC<{ 
     label: string; 
-    animations?: AnimationConfig; 
-    onChange: (newAnims: AnimationConfig) => void 
+    animations?: Block['animations']; 
+    onChange: (newAnims: Block['animations']) => void 
   }> = ({ label, animations, onChange }) => {
     return (
       <div className="space-y-4 p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
@@ -316,7 +292,7 @@ export const PageBuilder: React.FC<PageBuilderProps> = ({ page, onSave, onCancel
             <option value={PostStatus.PUBLISHED}>Published</option>
           </select>
           <button 
-            onClick={() => onSave({ title, slug, status, content: components })}
+            onClick={() => onSave({ title, slug, status, blocks: components })}
             className="px-6 py-2 bg-primary hover:bg-primary/90 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-primary/20"
           >
             Save Page
@@ -369,7 +345,7 @@ export const PageBuilder: React.FC<PageBuilderProps> = ({ page, onSave, onCancel
               ].map(item => (
                 <button 
                   key={item.type}
-                  onClick={() => addComponent(item.type)}
+                  onClick={() => addComponent(item.type as Block['type'])}
                   className="flex flex-col items-center justify-center p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-xl hover:border-primary/40 hover:bg-primary/5 transition-all group"
                 >
                   <span className="material-symbols-outlined text-slate-400 group-hover:text-primary mb-2">{item.icon}</span>
