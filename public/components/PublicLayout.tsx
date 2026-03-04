@@ -1,10 +1,13 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { PublicHeader } from './PublicHeader';
 import { PublicFooter } from './PublicFooter';
+import { ChatModal } from './ChatModal';
 
 export const PublicLayout: React.FC = () => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   return (
     <div className="min-h-screen flex flex-col bg-background-light dark:bg-background-dark transition-colors duration-300">
       <PublicHeader />
@@ -17,7 +20,10 @@ export const PublicLayout: React.FC = () => {
 
       {/* Floating Chat Bubble */}
       <div className="fixed bottom-8 right-8 z-[100]">
-        <button className="size-16 bg-primary text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 transition-transform group relative">
+        <button 
+          onClick={() => setIsModalOpen(true)}
+          className="size-16 bg-primary text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 transition-transform group relative"
+        >
           <span className="material-symbols-outlined text-3xl">chat</span>
           <span className="absolute -top-1 -right-1 flex h-4 w-4">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -28,6 +34,7 @@ export const PublicLayout: React.FC = () => {
           </div>
         </button>
       </div>
+      <ChatModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </div>
   );
 };
