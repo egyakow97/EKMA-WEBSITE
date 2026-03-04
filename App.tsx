@@ -6,6 +6,8 @@ import { Layout } from './components/Layout';
 import { Dashboard } from './components/Dashboard';
 import { Posts } from './components/Posts';
 import { Pages } from './components/Pages';
+import PageBuilder from './components/PageBuilder';
+import PostEditor from './components/PostEditor';
 import { MediaGallery } from './components/MediaGallery';
 import { UserManagement } from './components/UserManagement';
 import { FeedbackView } from './components/FeedbackView';
@@ -48,7 +50,9 @@ const App: React.FC = () => {
       }>
         <Route index element={<Dashboard />} />
         <Route path="posts" element={<Posts />} />
+        <Route path="posts/:id" element={<PostEditor />} />
         <Route path="pages" element={<Pages />} />
+        <Route path="pages/:id" element={<PageBuilder />} />
         <Route path="media" element={<MediaGallery />} />
         <Route path="documents" element={<DocumentsView />} />
         <Route path="users" element={<UserManagement />} />

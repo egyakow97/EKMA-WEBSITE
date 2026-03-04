@@ -1,557 +1,368 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { 
+  Plus, 
+  Save, 
+  ArrowLeft, 
+  GripVertical, 
+  Trash2, 
+  ChevronUp, 
+  ChevronDown,
+  Settings2,
+  Eye,
+  Layout,
+  Type,
+  Image as ImageIcon,
+  FileText,
+  Clock,
+  User as UserIcon,
+  Tag
+} from 'lucide-react';
+import { motion, Reorder } from 'motion/react';
+import { Block, Post, PostStatus } from '../types';
 
-import React, { useState } from 'react';
-import { Post, PostStatus, CarouselSlide, Block } from '../types';
+const BLOCK_TYPES = [
+  { type: 'text', label: 'Text Content', icon: Type, description: 'Rich text or HTML content' },
+  { type: 'full-image', label: 'Image', icon: ImageIcon, description: 'Full width image with caption' },
+  { type: 'faq', label: 'FAQ / Q&A', icon: Layout, description: 'Questions and answers' },
+];
 
-interface PostEditorProps {
-  post?: Post;
-  onSave: (post: Partial<Post>, slides?: CarouselSlide[]) => void;
-  onCancel: () => void;
-}
+const PostEditor: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [post, setPost] = useState<Post | null>(null);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [activeBlockIndex, setActiveBlockIndex] = useState<number | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-export const PostEditor: React.FC<PostEditorProps> = ({ post, onSave, onCancel }) => {
-  const [title, setTitle] = useState(post?.title || '');
-  const [slug, setSlug] = useState(post?.slug || '');
-  const [blocks, setBlocks] = useState<Block[]>(post?.blocks || [{ type: 'text', content: { html: '' } }]);
-  const [excerpt, setExcerpt] = useState(post?.excerpt || '');
-  const [status, setStatus] = useState<PostStatus>(post?.status || PostStatus.DRAFT);
-  const [featuredImage, setFeaturedImage] = useState(post?.featured_image || '');
-  const [publishedAt, setPublishedAt] = useState(post?.published_at || new Date().toISOString().slice(0, 16));
-  
-  // Carousel state
-  const [slides, setSlides] = useState<Partial<CarouselSlide>[]>([]);
-  const [showCarouselSection, setShowCarouselSection] = useState(false);
+  useEffect(() => {
+    if (id === 'new') {
+      setPost({
+        id: 0,
+        title: 'New Post',
+        slug: '',
+        blocks: [],
+        excerpt: '',
+        featured_image: '',
+        author_id: '1',
+        status: PostStatus.DRAFT,
+        published_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      setBlocks([]);
+    } else {
+      // Mock loading post data
+      setPost({
+        id: Number(id),
+        title: 'Municipal Assembly Launches New Digital Portal',
+        slug: 'digital-portal-launch',
+        blocks: [
+          { type: 'text', content: { html: '<p>Effia-Kwesimintsim Municipal Assembly is proud to announce the launch of its new digital portal...</p>', alignment: 'left' } },
+          { type: 'full-image', content: { src: 'https://picsum.photos/seed/launch/1200/600', alt: 'Portal Launch', caption: 'The new portal interface' } }
+        ],
+        excerpt: 'EKMA launches new digital services for citizens.',
+        featured_image: 'https://picsum.photos/seed/portal/800/400',
+        author_id: '1',
+        status: PostStatus.PUBLISHED,
+        published_at: '2024-03-20T10:00:00Z',
+        created_at: '2024-03-15T08:00:00Z',
+        updated_at: '2024-03-20T10:00:00Z',
+      });
+      setBlocks([
+        { type: 'text', content: { html: '<p>Effia-Kwesimintsim Municipal Assembly is proud to announce the launch of its new digital portal...</p>', alignment: 'left' } },
+        { type: 'full-image', content: { src: 'https://picsum.photos/seed/launch/1200/600', alt: 'Portal Launch', caption: 'The new portal interface' } }
+      ]);
+    }
+  }, [id]);
 
-  const handleAddSlide = () => {
-    setSlides([...slides, { id: Date.now(), title: '', caption: '', image_url: '', order: slides.length }]);
-  };
+  const addBlock = (type: string) => {
+    const newBlock: Block = {
+      type: type as any,
+      content: {} as any
+    };
+    
+    switch(type) {
+      case 'text': newBlock.content = { html: '<p>Start writing...</p>', alignment: 'left' }; break;
+      case 'full-image': newBlock.content = { src: '', alt: '', caption: '' }; break;
+    }
 
-  const handleRemoveSlide = (id: number) => {
-    setSlides(slides.filter(s => s.id !== id));
-  };
-
-  const handleSlideChange = (id: number, field: keyof CarouselSlide, value: string | number) => {
-    setSlides(slides.map(s => s.id === id ? { ...s, [field]: value } : s));
-  };
-
-  const handleSave = () => {
-    onSave({
-      title,
-      slug,
-      blocks,
-      excerpt,
-      status,
-      featured_image: featuredImage,
-      published_at: publishedAt,
-    }, slides as CarouselSlide[]);
-  };
-
-  const addBlock = (type: Block['type']) => {
-    const newBlock: Block = { id: Math.random().toString(36).substr(2, 9), type, content: getDefaultBlockContent(type) } as Block;
     setBlocks([...blocks, newBlock]);
+    setActiveBlockIndex(blocks.length);
   };
 
   const removeBlock = (index: number) => {
-    setBlocks(blocks.filter((_, i) => i !== index));
+    const newBlocks = [...blocks];
+    newBlocks.splice(index, 1);
+    setBlocks(newBlocks);
+    if (activeBlockIndex === index) setActiveBlockIndex(null);
   };
 
-  const moveBlock = (index: number, direction: 'up' | 'down') => {
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= blocks.length) return;
+  const updateBlockContent = (index: number, content: any) => {
     const newBlocks = [...blocks];
-    const [moved] = newBlocks.splice(index, 1);
-    newBlocks.splice(newIndex, 0, moved);
+    newBlocks[index] = { ...newBlocks[index], content };
     setBlocks(newBlocks);
   };
 
-  const updateBlockContent = (index: number, newContent: any) => {
-    setBlocks(blocks.map((b, i) => i === index ? { ...b, content: { ...b.content, ...newContent } } : b) as Block[]);
+  const savePost = async () => {
+    setIsSaving(true);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    console.log('Saving post:', { ...post, blocks });
+    setIsSaving(false);
   };
 
-  const getDefaultBlockContent = (type: Block['type']) => {
-    switch (type) {
-      case 'text': return { html: '' };
-      case 'hero': return { headline: '', subheadline: '', backgroundImage: '', ctaButtons: [] };
-      case 'full-image': return { src: '', alt: '' };
-      case 'faq': return { items: [] };
-      case 'form': return { fields: [] };
-      default: return {};
-    }
-  };
+  if (!post) return <div className="p-8">Loading...</div>;
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-            {post ? 'Edit Post' : 'Create New Post'}
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400">
-            {post ? `Editing: ${post.title}` : 'Draft your next municipal update'}
-          </p>
-        </div>
-        <div className="flex gap-3 w-full sm:w-auto">
+    <div className="flex flex-col h-screen bg-zinc-50 dark:bg-zinc-950 overflow-hidden">
+      {/* Top Header */}
+      <header className="h-16 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-6 flex items-center justify-between z-10">
+        <div className="flex items-center gap-4">
           <button 
-            onClick={onCancel}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+            onClick={() => navigate('/admin/posts')}
+            className="p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
           >
-            <span className="material-symbols-outlined text-lg">arrow_back</span>
-            Back
+            <ArrowLeft className="w-5 h-5 text-zinc-500" />
           </button>
-          <button 
-            onClick={handleSave}
-            className="flex-1 sm:flex-none bg-primary hover:bg-primary-600 text-white px-8 py-2.5 rounded-xl font-bold transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
-          >
-            <span className="material-symbols-outlined text-lg">save</span>
-            {post ? 'Update Post' : 'Publish Post'}
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Content Area */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-8 space-y-8">
-            <div className="space-y-2">
-              <label className="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Post Title</label>
+          <div>
+            <input 
+              type="text" 
+              value={post.title}
+              onChange={(e) => setPost({ ...post, title: e.target.value })}
+              className="text-lg font-semibold bg-transparent border-none focus:ring-0 p-0 text-zinc-900 dark:text-zinc-100"
+              placeholder="Post Title"
+            />
+            <div className="text-xs text-zinc-500 flex items-center gap-2">
+              <span>Slug: /news/</span>
               <input 
                 type="text" 
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Enter a descriptive title..."
-                className="w-full bg-transparent border-none p-0 text-4xl font-black text-slate-900 dark:text-white placeholder:text-slate-200 dark:placeholder:text-slate-800 focus:ring-0 transition-all"
+                value={post.slug}
+                onChange={(e) => setPost({ ...post, slug: e.target.value })}
+                className="bg-transparent border-none focus:ring-0 p-0 text-zinc-500 w-48"
+                placeholder="post-slug"
               />
             </div>
-
-            <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl px-4 py-2 border border-slate-100 dark:border-slate-800">
-              <span className="material-symbols-outlined text-slate-400 text-lg">link</span>
-              <div className="flex items-center text-sm">
-                <span className="text-slate-400">ekma.gov.gh/posts/</span>
-                <input 
-                  type="text" 
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="post-url-slug"
-                  className="bg-transparent border-none p-0 text-primary font-bold focus:ring-0 min-w-[100px]"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Content Blocks</label>
-                <div className="flex gap-2">
-                  <button 
-                    onClick={() => addBlock('text')}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-all"
-                  >
-                    <span className="material-symbols-outlined text-sm">add_box</span>
-                    ADD TEXT
-                  </button>
-                  <button 
-                    onClick={() => addBlock('full-image')}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-all"
-                  >
-                    <span className="material-symbols-outlined text-sm">image</span>
-                    ADD IMAGE
-                  </button>
-                  <button 
-                    onClick={() => addBlock('hero')}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-all"
-                  >
-                    <span className="material-symbols-outlined text-sm">view_quilt</span>
-                    ADD HERO
-                  </button>
-                  <button 
-                    onClick={() => addBlock('faq')}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition-all"
-                  >
-                    <span className="material-symbols-outlined text-sm">contact_support</span>
-                    ADD FAQ
-                  </button>
-                  <button 
-                    onClick={() => setShowCarouselSection(!showCarouselSection)}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${showCarouselSection ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'}`}
-                  >
-                    <span className="material-symbols-outlined text-sm">view_carousel</span>
-                    {showCarouselSection ? 'HIDE CAROUSEL' : 'ADD CAROUSEL'}
-                  </button>
-                </div>
-              </div>
-              
-              <div className="space-y-4">
-                {blocks.map((block, idx) => (
-                  <div key={idx} className="group relative bg-slate-50 dark:bg-slate-800/30 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 transition-all hover:border-primary/30">
-                    <div className="absolute -left-3 top-1/2 -translate-y-1/2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => moveBlock(idx, 'up')} className="p-1 bg-white dark:bg-slate-900 shadow-md rounded-full text-slate-400 hover:text-primary"><span className="material-symbols-outlined text-sm">arrow_upward</span></button>
-                      <button onClick={() => moveBlock(idx, 'down')} className="p-1 bg-white dark:bg-slate-900 shadow-md rounded-full text-slate-400 hover:text-primary"><span className="material-symbols-outlined text-sm">arrow_downward</span></button>
-                    </div>
-                    <button onClick={() => removeBlock(idx)} className="absolute -right-2 -top-2 p-1 bg-red-500 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"><span className="material-symbols-outlined text-xs">close</span></button>
-                    
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{block.type} BLOCK</span>
-                    </div>
-
-                    {block.type === 'text' && (
-                      <textarea 
-                        value={block.content.html}
-                        onChange={(e) => updateBlockContent(idx, { html: e.target.value })}
-                        rows={6}
-                        placeholder="Write something..."
-                        className="w-full bg-transparent border-none focus:ring-0 p-0 text-slate-700 dark:text-slate-300 leading-relaxed font-serif"
-                      />
-                    )}
-
-                    {block.type === 'full-image' && (
-                      <div className="space-y-3">
-                        <input 
-                          type="text"
-                          value={block.content.src}
-                          onChange={(e) => updateBlockContent(idx, { src: e.target.value })}
-                          placeholder="Image URL"
-                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
-                        />
-                        <input 
-                          type="text"
-                          value={block.content.alt}
-                          onChange={(e) => updateBlockContent(idx, { alt: e.target.value })}
-                          placeholder="Alt text"
-                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
-                        />
-                        {block.content.src && (
-                          <img src={block.content.src} alt={block.content.alt} className="w-full h-48 object-cover rounded-xl" />
-                        )}
-                      </div>
-                    )}
-
-                    {block.type === 'hero' && (
-                      <div className="space-y-3">
-                        <input 
-                          type="text"
-                          value={block.content.headline}
-                          onChange={(e) => updateBlockContent(idx, { headline: e.target.value })}
-                          placeholder="Hero Headline"
-                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold"
-                        />
-                        <textarea 
-                          value={block.content.subheadline}
-                          onChange={(e) => updateBlockContent(idx, { subheadline: e.target.value })}
-                          placeholder="Hero Subheadline"
-                          rows={2}
-                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
-                        />
-                        <input 
-                          type="text"
-                          value={block.content.backgroundImage}
-                          onChange={(e) => updateBlockContent(idx, { backgroundImage: e.target.value })}
-                          placeholder="Background Image URL"
-                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
-                        />
-                      </div>
-                    )}
-
-                    {block.type === 'faq' && (
-                      <div className="space-y-4">
-                        {block.content.items.map((item, qIdx) => (
-                          <div key={qIdx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-700 space-y-2 relative group/faq">
-                            <button 
-                              onClick={() => {
-                                const newItems = [...block.content.items];
-                                newItems.splice(qIdx, 1);
-                                updateBlockContent(idx, { items: newItems });
-                              }}
-                              className="absolute -right-2 -top-2 size-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover/faq:opacity-100 transition-opacity"
-                            >
-                              <span className="material-symbols-outlined text-xs">close</span>
-                            </button>
-                            <input 
-                              type="text"
-                              value={item.question}
-                              onChange={(e) => {
-                                const newItems = [...block.content.items];
-                                newItems[qIdx] = { ...item, question: e.target.value };
-                                updateBlockContent(idx, { items: newItems });
-                              }}
-                              placeholder="Question"
-                              className="w-full bg-transparent border-none p-0 font-bold text-sm focus:ring-0"
-                            />
-                            <textarea 
-                              value={item.answer}
-                              onChange={(e) => {
-                                const newItems = [...block.content.items];
-                                newItems[qIdx] = { ...item, answer: e.target.value };
-                                updateBlockContent(idx, { items: newItems });
-                              }}
-                              placeholder="Answer"
-                              rows={2}
-                              className="w-full bg-transparent border-none p-0 text-sm focus:ring-0 text-slate-500"
-                            />
-                          </div>
-                        ))}
-                        <button 
-                          onClick={() => {
-                            const newItems = [...block.content.items, { question: '', answer: '' }];
-                            updateBlockContent(idx, { items: newItems });
-                          }}
-                          className="w-full py-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl text-slate-400 text-xs font-bold hover:border-primary hover:text-primary transition-all"
-                        >
-                          + ADD FAQ ITEM
-                        </button>
-                      </div>
-                    )}
-
-                    {block.type === 'hero' && (
-                      <div className="space-y-3">
-                        <input 
-                          type="text"
-                          value={block.content.headline}
-                          onChange={(e) => updateBlockContent(idx, { headline: e.target.value })}
-                          placeholder="Hero Headline"
-                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold"
-                        />
-                        <textarea 
-                          value={block.content.subheadline}
-                          onChange={(e) => updateBlockContent(idx, { subheadline: e.target.value })}
-                          placeholder="Hero Subheadline"
-                          rows={2}
-                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
-                        />
-                        <input 
-                          type="text"
-                          value={block.content.backgroundImage}
-                          onChange={(e) => updateBlockContent(idx, { backgroundImage: e.target.value })}
-                          placeholder="Background Image URL"
-                          className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm"
-                        />
-                      </div>
-                    )}
-
-                    {block.type === 'faq' && (
-                      <div className="space-y-4">
-                        {block.content.items.map((item, qIdx) => (
-                          <div key={qIdx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-700 space-y-2 relative group/faq">
-                            <button 
-                              onClick={() => {
-                                const newItems = [...block.content.items];
-                                newItems.splice(qIdx, 1);
-                                updateBlockContent(idx, { items: newItems });
-                              }}
-                              className="absolute -right-2 -top-2 size-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover/faq:opacity-100 transition-opacity"
-                            >
-                              <span className="material-symbols-outlined text-xs">close</span>
-                            </button>
-                            <input 
-                              type="text"
-                              value={item.question}
-                              onChange={(e) => {
-                                const newItems = [...block.content.items];
-                                newItems[qIdx] = { ...item, question: e.target.value };
-                                updateBlockContent(idx, { items: newItems });
-                              }}
-                              placeholder="Question"
-                              className="w-full bg-transparent border-none p-0 font-bold text-sm focus:ring-0"
-                            />
-                            <textarea 
-                              value={item.answer}
-                              onChange={(e) => {
-                                const newItems = [...block.content.items];
-                                newItems[qIdx] = { ...item, answer: e.target.value };
-                                updateBlockContent(idx, { items: newItems });
-                              }}
-                              placeholder="Answer"
-                              rows={2}
-                              className="w-full bg-transparent border-none p-0 text-sm focus:ring-0 text-slate-500"
-                            />
-                          </div>
-                        ))}
-                        <button 
-                          onClick={() => {
-                            const newItems = [...block.content.items, { question: '', answer: '' }];
-                            updateBlockContent(idx, { items: newItems });
-                          }}
-                          className="w-full py-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl text-slate-400 text-xs font-bold hover:border-primary hover:text-primary transition-all"
-                        >
-                          + ADD FAQ ITEM
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Add more block type editors as needed */}
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
-
-          {/* Carousel Management Section */}
-          {showCarouselSection && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border-2 border-primary/20 dark:border-primary/30 shadow-xl p-6 space-y-6 animate-in zoom-in-95 duration-300">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <span className="material-symbols-outlined text-primary">view_carousel</span>
-                    Image Carousel
-                  </h3>
-                  <p className="text-sm text-slate-500">Add multiple images to create a sliding gallery in this post</p>
-                </div>
-                <button 
-                  onClick={handleAddSlide}
-                  className="flex items-center gap-2 bg-primary/10 text-primary hover:bg-primary/20 px-4 py-2 rounded-lg text-sm font-bold transition-all"
-                >
-                  <span className="material-symbols-outlined text-lg">add</span>
-                  Add Slide
-                </button>
-              </div>
-
-              {slides.length === 0 ? (
-                <div className="py-12 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl flex flex-col items-center justify-center text-slate-400">
-                  <span className="material-symbols-outlined text-4xl mb-2">collections</span>
-                  <p>No slides added yet. Click "Add Slide" to begin.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {slides.map((slide, index) => (
-                    <div key={slide.id} className="group bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-200 dark:border-slate-700 relative">
-                      <button 
-                        onClick={() => handleRemoveSlide(slide.id as number)}
-                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <span className="material-symbols-outlined text-sm">close</span>
-                      </button>
-                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div className="md:col-span-1">
-                          <div className="aspect-video bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center overflow-hidden relative">
-                            {slide.image_url ? (
-                              <img src={slide.image_url} alt="" className="w-full h-full object-cover" />
-                            ) : (
-                              <span className="material-symbols-outlined text-slate-400">image</span>
-                            )}
-                            <input 
-                              type="text" 
-                              placeholder="Image URL"
-                              value={slide.image_url}
-                              onChange={(e) => handleSlideChange(slide.id as number, 'image_url', e.target.value)}
-                              className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] px-2 py-1 border-none focus:ring-0 placeholder:text-slate-300"
-                            />
-                          </div>
-                        </div>
-                        <div className="md:col-span-3 space-y-2">
-                          <input 
-                            type="text" 
-                            placeholder="Slide Title (Optional)"
-                            value={slide.title}
-                            onChange={(e) => handleSlideChange(slide.id as number, 'title', e.target.value)}
-                            className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:ring-primary"
-                          />
-                          <textarea 
-                            placeholder="Slide Caption"
-                            value={slide.caption}
-                            onChange={(e) => handleSlideChange(slide.id as number, 'caption', e.target.value)}
-                            rows={2}
-                            className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:ring-primary"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
-        {/* Sidebar Settings */}
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-6 space-y-6">
-            <h3 className="font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-4">Publish Settings</h3>
+        <div className="flex items-center gap-3">
+          <button className="flex items-center gap-2 px-4 py-2 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
+            <Eye className="w-4 h-4" />
+            Preview
+          </button>
+          <button 
+            onClick={savePost}
+            disabled={isSaving}
+            className="flex items-center gap-2 px-4 py-2 text-sm bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            {isSaving ? 'Saving...' : 'Save Post'}
+          </button>
+        </div>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* Left Sidebar: Block Library */}
+        <aside className="w-72 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-y-auto p-4 flex flex-col gap-4">
+          <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider px-2">Content Blocks</h3>
+          <div className="grid grid-cols-1 gap-2">
+            {BLOCK_TYPES.map((block) => (
+              <button
+                key={block.type}
+                onClick={() => addBlock(block.type)}
+                className="flex items-start gap-3 p-3 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-xl border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 transition-all group"
+              >
+                <div className="p-2 bg-zinc-100 dark:bg-zinc-800 rounded-lg group-hover:bg-white dark:group-hover:bg-zinc-700 transition-colors">
+                  <block.icon className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{block.label}</div>
+                  <div className="text-xs text-zinc-500 line-clamp-1">{block.description}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        {/* Main Canvas */}
+        <main className="flex-1 overflow-y-auto p-8 bg-zinc-50 dark:bg-zinc-950">
+          <div className="max-w-3xl mx-auto space-y-4">
+            <Reorder.Group axis="y" values={blocks} onReorder={setBlocks} className="space-y-4">
+              {blocks.map((block, index) => (
+                <Reorder.Item 
+                  key={index} 
+                  value={block}
+                  className={`group relative bg-white dark:bg-zinc-900 border ${activeBlockIndex === index ? 'border-zinc-900 dark:border-zinc-100 ring-2 ring-zinc-900/5 dark:ring-zinc-100/5' : 'border-zinc-200 dark:border-zinc-800'} rounded-2xl transition-all overflow-hidden`}
+                >
+                  {/* Block Toolbar */}
+                  <div className="absolute left-0 top-0 bottom-0 w-10 flex flex-col items-center py-4 border-r border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/50 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="cursor-grab active:cursor-grabbing p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+                      <GripVertical className="w-4 h-4" />
+                    </div>
+                    <div className="mt-auto flex flex-col gap-2">
+                      <button 
+                        onClick={() => removeBlock(index)}
+                        className="p-1.5 text-zinc-400 hover:text-red-500 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Block Header */}
+                  <div 
+                    className="pl-12 pr-4 py-3 flex items-center justify-between cursor-pointer"
+                    onClick={() => setActiveBlockIndex(activeBlockIndex === index ? null : index)}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-mono text-zinc-400 uppercase">{block.type}</span>
+                      <h4 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                        {BLOCK_TYPES.find(t => t.type === block.type)?.label}
+                      </h4>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {activeBlockIndex === index ? <ChevronUp className="w-4 h-4 text-zinc-400" /> : <ChevronDown className="w-4 h-4 text-zinc-400" />}
+                    </div>
+                  </div>
+
+                  {/* Block Content Editor */}
+                  {activeBlockIndex === index && (
+                    <div className="pl-12 pr-6 pb-6 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                      <BlockEditor 
+                        block={block} 
+                        onChange={(content) => updateBlockContent(index, content)} 
+                      />
+                    </div>
+                  )}
+                </Reorder.Item>
+              ))}
+            </Reorder.Group>
             
+            <button 
+              onClick={() => addBlock('text')}
+              className="w-full py-4 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-2xl flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all"
+            >
+              <Plus className="w-5 h-5" />
+              <span className="text-sm font-medium">Add Block</span>
+            </button>
+          </div>
+        </main>
+
+        {/* Right Sidebar: Post Settings */}
+        <aside className="w-80 border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 overflow-y-auto">
+          <div className="flex items-center gap-2 mb-6">
+            <Settings2 className="w-5 h-5 text-zinc-400" />
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Post Settings</h3>
+          </div>
+
+          <div className="space-y-6">
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Status</label>
+              <label className="block text-xs font-medium text-zinc-500 uppercase mb-2">Status</label>
               <select 
-                value={status}
-                onChange={(e) => setStatus(e.target.value as PostStatus)}
-                className="w-full bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-primary"
+                value={post.status}
+                onChange={(e) => setPost({ ...post, status: e.target.value as PostStatus })}
+                className="w-full bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
               >
                 <option value={PostStatus.DRAFT}>Draft</option>
                 <option value={PostStatus.PUBLISHED}>Published</option>
-                <option value={PostStatus.SCHEDULED}>Scheduled</option>
                 <option value={PostStatus.ARCHIVED}>Archived</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Publish Date & Time</label>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">calendar_today</span>
-                <input 
-                  type="datetime-local" 
-                  value={publishedAt}
-                  onChange={(e) => setPublishedAt(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:ring-primary transition-all"
-                />
-              </div>
-              <p className="text-[10px] text-slate-400 mt-2 italic">
-                Set a future date to schedule, or a past date to backdate.
-              </p>
+              <label className="block text-xs font-medium text-zinc-500 uppercase mb-2">Excerpt</label>
+              <textarea 
+                value={post.excerpt}
+                onChange={(e) => setPost({ ...post, excerpt: e.target.value })}
+                className="w-full bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 rounded-lg text-sm h-24"
+                placeholder="Short summary for news grid..."
+              />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Featured Image</label>
-              <div className="aspect-video bg-slate-50 dark:bg-slate-800/50 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl flex flex-col items-center justify-center text-slate-400 overflow-hidden relative group">
-                {featuredImage ? (
-                  <>
-                    <img src={featuredImage} alt="Featured" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <button 
-                        onClick={() => setFeaturedImage('')}
-                        className="bg-white text-slate-900 px-3 py-1 rounded-lg text-xs font-bold"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </>
+              <label className="block text-xs font-medium text-zinc-500 uppercase mb-2">Featured Image</label>
+              <div className="aspect-video bg-zinc-100 dark:bg-zinc-800 rounded-xl border-2 border-dashed border-zinc-200 dark:border-zinc-700 flex flex-col items-center justify-center text-center p-4 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors">
+                {post.featured_image ? (
+                  <img src={post.featured_image} alt="Featured" className="w-full h-full object-cover rounded-lg" referrerPolicy="no-referrer" />
                 ) : (
                   <>
-                    <span className="material-symbols-outlined text-3xl mb-1">add_photo_alternate</span>
-                    <span className="text-xs">Click to upload</span>
-                    <input 
-                      type="text" 
-                      placeholder="Or paste image URL"
-                      className="mt-2 w-4/5 text-[10px] bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded px-2 py-1"
-                      onBlur={(e) => setFeaturedImage(e.target.value)}
-                    />
+                    <ImageIcon className="w-8 h-8 text-zinc-400 mb-2" />
+                    <span className="text-xs text-zinc-500">Click to upload</span>
                   </>
                 )}
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Excerpt</label>
-              <textarea 
-                value={excerpt}
-                onChange={(e) => setExcerpt(e.target.value)}
-                rows={4}
-                placeholder="Brief summary for search results..."
-                className="w-full bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-primary"
-              />
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-6">
-            <h3 className="font-bold text-slate-900 dark:text-white mb-4">SEO Preview</h3>
-            <div className="space-y-2">
-              <div className="text-blue-600 dark:text-blue-400 text-lg font-medium hover:underline cursor-pointer truncate">
-                {title || 'Post Title Preview'}
+            <div className="space-y-3 pt-4 border-t border-zinc-100 dark:border-zinc-800">
+              <div className="flex items-center gap-2 text-xs text-zinc-500">
+                <Clock className="w-3.5 h-3.5" />
+                <span>Published: {new Date(post.published_at).toLocaleDateString()}</span>
               </div>
-              <div className="text-emerald-700 dark:text-emerald-500 text-xs truncate">
-                ekma.gov.gh › posts › {slug || 'post-slug'}
+              <div className="flex items-center gap-2 text-xs text-zinc-500">
+                <UserIcon className="w-3.5 h-3.5" />
+                <span>Author: Admin</span>
               </div>
-              <div className="text-slate-500 dark:text-slate-400 text-xs line-clamp-2">
-                {excerpt || 'The excerpt of your post will appear here in search engine results. Make it catchy!'}
+              <div className="flex items-center gap-2 text-xs text-zinc-500">
+                <Tag className="w-3.5 h-3.5" />
+                <span>Categories: News, Announcements</span>
               </div>
             </div>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );
 };
+
+// ─── BLOCK EDITOR COMPONENT ──────────────────────────────────────────────────
+
+const BlockEditor: React.FC<{ block: Block; onChange: (content: any) => void }> = ({ block, onChange }) => {
+  const content = block.content;
+
+  const handleFieldChange = (field: string, value: any) => {
+    onChange({ ...content, [field]: value });
+  };
+
+  switch (block.type) {
+    case 'text':
+      return (
+        <div className="space-y-4">
+          <textarea 
+            value={(content as any).html}
+            onChange={(e) => handleFieldChange('html', e.target.value)}
+            className="w-full bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 rounded-lg text-sm font-mono h-60"
+            placeholder="Write your content here (HTML supported)..."
+          />
+        </div>
+      );
+
+    case 'full-image':
+      return (
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-zinc-500 mb-1">Image URL</label>
+            <input 
+              type="text" 
+              value={(content as any).src}
+              onChange={(e) => handleFieldChange('src', e.target.value)}
+              className="w-full bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-500 mb-1">Caption</label>
+            <input 
+              type="text" 
+              value={(content as any).caption}
+              onChange={(e) => handleFieldChange('caption', e.target.value)}
+              className="w-full bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 rounded-lg text-sm"
+            />
+          </div>
+        </div>
+      );
+
+    default:
+      return <div className="text-xs text-zinc-400 italic">Editor for {block.type} not implemented.</div>;
+  }
+};
+
+export default PostEditor;

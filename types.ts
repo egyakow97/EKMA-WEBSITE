@@ -56,25 +56,7 @@ export interface Post {
 }
 
 // ─── BLOCK UNION ─────────────────────────────────────────────────────────────
-export type Block = {
-  id: string;
-  styles?: {
-    padding?: { top: string; bottom: string; left: string; right: string };
-    margin?: { top: string; bottom: string; left: string; right: string };
-    backgroundColor?: string;
-    textColor?: string;
-    borderRadius?: string;
-    boxShadow?: string;
-    textAlign?: 'left' | 'center' | 'right';
-  };
-  animations?: {
-    entrance?: 'none' | 'fade' | 'slide-up' | 'slide-left' | 'zoom';
-    trigger?: 'scroll';
-    duration?: number;
-    delay?: number;
-    hover?: 'none' | 'scale' | 'lift' | 'glow';
-  };
-} & (
+export type Block =
   | { type: 'hero';                content: HeroBlock }
   | { type: 'text';                content: TextBlock }
   | { type: 'featured-news';       content: FeaturedNewsBlock }
@@ -97,8 +79,7 @@ export type Block = {
   | { type: 'pagination';          content: PaginationBlock }
   | { type: 'full-image';          content: FullImageBlock }
   | { type: 'form';                content: FormBlock }
-  | { type: 'faq';                 content: FAQBlock }
-);
+  | { type: 'faq';                 content: FAQBlock };
 
 // ─── BLOCK CONTENT INTERFACES ────────────────────────────────────────────────
 
@@ -161,6 +142,7 @@ export interface DocCategoryCardsBlock {
     description: string;
     link: string;
     count?: number;
+    color?: string;
   }>;
 }
 
@@ -180,6 +162,7 @@ export interface ServiceCardsBlock {
     description: string;
     link: string;
     color?: string;
+    time?: string;
   }>;
 }
 
@@ -189,6 +172,7 @@ export interface ContactInfoGridBlock {
     label: string;
     value: string;
     link?: string;
+    color?: string;
   }>;
 }
 
@@ -196,22 +180,25 @@ export interface MapBlock {
   embedUrl: string;
   height?: number;
   title?: string;
+  description?: string;
 }
 
 export interface UrbanCouncilsBlock {
   councils: Array<{
     name: string;
-    image: string;
+    icon: string;
     description: string;
-    link: string;
+    features: string[];
+    phone: string;
+    email: string;
   }>;
 }
 
 export interface DepartmentGridBlock {
   departments: Array<{
     name: string;
-    desc: string;
     icon: string;
+    desc: string;
     color: string;
   }>;
 }
@@ -227,17 +214,17 @@ export interface AlertsWidgetBlock {
 }
 
 export interface RecentDocsWidgetBlock {
-  docs: Array<{ title: string; date: string; fileType: string; link: string }>;
+  docs: Array<{ title: string; time: string; link: string }>;
   title?: string;
 }
 
 export interface CategoriesWidgetBlock {
-  categories: Array<{ label: string; count: number; link: string }>;
+  categories: Array<{ name: string; count: number }>;
   title?: string;
 }
 
 export interface DocFoldersBlock {
-  folders: Array<{ name: string; count: number; icon?: string; link: string }>;
+  folders: Array<{ name: string; items: number }>;
 }
 
 export interface DocFilesBlock {
@@ -246,7 +233,6 @@ export interface DocFilesBlock {
     size: string;
     fileType: string;
     date: string;
-    downloadLink: string;
     isNew?: boolean;
   }>;
 }
@@ -254,7 +240,6 @@ export interface DocFilesBlock {
 export interface PaginationBlock {
   currentPage: number;
   totalPages: number;
-  baseUrl: string;
 }
 
 export interface FullImageBlock {
@@ -265,6 +250,7 @@ export interface FullImageBlock {
 }
 
 export interface FormBlock {
+  title: string;
   fields: Array<{
     name: string;
     label: string;
@@ -275,7 +261,6 @@ export interface FormBlock {
   }>;
   submitLabel?: string;
   successMessage?: string;
-  title?: string;
 }
 
 export interface FAQBlock {
@@ -286,12 +271,12 @@ export interface FAQBlock {
 // ─── SITE SETTINGS ───────────────────────────────────────────────────────────
 export interface SiteSettings {
   logo: string;
-  navigation: Array<{ label: string; url: string; openInNewTab?: boolean }>;
+  navigation: Array<{ name: string; path: string }>;
   footerColumns: Array<{
     title: string;
     links: Array<{ label: string; url: string }>;
   }>;
-  socialLinks: Array<{ platform: string; url: string; icon?: string }>;
+  socialLinks: Array<{ platform: string; url: string; icon: string }>;
   contact: {
     phone: string;
     email: string;
